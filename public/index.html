@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Perpustakaan - Universitas BOASH</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; margin: 30px; background-color: #f0f9ff; color: #0f172a; }
+    h2 { color: #1e3a8a; border-bottom: 2px solid #bae6fd; padding-bottom: 8px; max-width: 680px; }
+    .form-box { margin: 20px 0; }
+    input, button { padding: 8px 12px; margin-right: 5px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    button { background-color: #2563eb; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background-color: #1d4ed8; }
+    .btn-hapus { background-color: #dc2626; padding: 6px 10px; }
+    .btn-hapus:hover { background-color: #b91c1c; }
+    table { border-collapse: collapse; width: 680px; background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
+    th { background-color: #1e3a8a; color: white; }
+  </style>
+</head>
+<body>
+
+  <h2>Manajemen Daftar Buku Perpustakaan</h2>
+
+  <div class="form-box">
+    <input type="text" id="judul" placeholder="Judul Buku">
+    <input type="text" id="penulis" placeholder="Nama Penulis">
+    <input type="number" id="stok" placeholder="Stok" style="width: 80px;">
+    <button onclick="prosesTambah()">Tambah Buku</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Judul Buku</th>
+        <th>Penulis</th>
+        <th>Stok</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="tabelBuku"></tbody>
+  </table>
+
+  <script>
+    const tampilkanBuku = async () => {
+      try {
+        const res = await fetch("/buku");
+        if (!res.ok) throw new Error("Gagal memuat data");
+        const data = await res.json();
+
+        const tbody = document.getElementById("tabelBuku");
+        tbody.replaceChildren();
+
+        data.forEach(b => {
+          const tr = tbody.insertRow();
+          [b.id, b.judul, b.penulis, b.stok].forEach(val => {
+            tr.insertCell().textContent = val;
+          });
+
+          const tdAksi = tr.insertCell();
+          const btnHapus = document.createElement("button");
+          btnHapus.textContent = "Hapus";
+          btnHapus.className = "btn-hapus";
+          btnHapus.onclick = () => hapusBuku(b.id);
+          tdAksi.appendChild(btnHapus);
+        });
+      } catch (err) {
+        console.error(err.message);
+      }
+    };
+
+    const prosesTambah = async () => {
+      const judul = document.getElementById("judul").value;
+      const penulis = document.getElementById("penulis").value;
+      const stok = Number(document.getElementById("stok").value);
+
+      const res = await fetch("/buku", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ judul, penulis, stok })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.pesan || "Input tidak valid!");
+        return;
+      }
+
+      document.getElementById("judul").value = "";
+      document.getElementById("penulis").value = "";
+      document.getElementById("stok").value = "";
+      await tampilkanBuku();
+    };
+
+    const hapusBuku = async (id) => {
+      const res = await fetch(`/buku/${id}`, { method: "DELETE" });
+      if (!res.ok) return alert("Gagal menghapus buku");
+      await tampilkanBuku();
+    };
+
+    tampilkanBuku();
+  </script>
+
+</body>
+</html>
